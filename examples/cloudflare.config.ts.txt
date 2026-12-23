@@ -1,0 +1,15 @@
+import { defineConfig, bindings } from "cf/config";
+import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
+
+export default defineConfig({
+  worker: {
+    name: "femto-staging",
+    compatibilityDate: "2026-06-01",
+    entrypoint,
+    env: {
+      DB: bindings.d1({ name: "femto-staging-db" }),
+      FILES: bindings.r2({ name: "femto-staging-files" }),
+      FEMTO_ACCESS: bindings.secret(),
+    },
+  },
+});
