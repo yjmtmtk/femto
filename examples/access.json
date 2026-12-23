@@ -1,0 +1,16 @@
+{
+  "actors": [
+    {
+      "id": "sales_01",
+      "grants": [
+        {
+          "collection": "customers",
+          "allow": ["read", "create", "update", "search"],
+          "where": { "assignedTo": "$user.id" },
+          "fields": ["name", "city"]
+        }
+      ]
+    }
+  ],
+  "keys": []
+}

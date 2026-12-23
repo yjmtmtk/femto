@@ -1,13 +1,19 @@
+import { access } from "../src/operations/keys.ts";
 import { build } from "esbuild";
 import { Miniflare } from "miniflare";
 import { configuration as credentials } from "../src/operations/configuration.ts";
 import { migrate } from "./migrate.ts";
 
-export async function start(config: string, directory: string, port = 0) {
+export async function start(
+  config: string,
+  directory: string,
+  port = 0,
+  mode: "dev" | "access" = "dev",
+) {
   try {
-    credentials.parse(JSON.parse(config));
+    (mode === "dev" ? credentials : access).parse(JSON.parse(config));
   } catch {
-    throw new Error("Invalid FEMTO_ACTORS configuration");
+    throw new Error("Invalid authentication configuration");
   }
   const buildResult = await build({
     entryPoints: ["src/worker.ts"],
@@ -22,7 +28,10 @@ export async function start(config: string, directory: string, port = 0) {
     modules: true,
     script: buildResult.outputFiles[0]!.text,
     compatibilityDate: "2026-06-01",
-    bindings: { FEMTO_ACTORS: config },
+    bindings:
+      mode === "dev"
+        ? { FEMTO_LOCAL: "1", FEMTO_ACTORS: config }
+        : { FEMTO_ACCESS: config },
     d1Databases: { DB: "femto" },
     d1Persist: directory,
     r2Buckets: { FILES: "femto-files" },

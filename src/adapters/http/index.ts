@@ -1,3 +1,4 @@
+import { access, resolveKey } from "../../operations/keys.ts";
 import type { Services } from "../../operations/action.ts";
 import { configuration as credentials } from "../../operations/configuration.ts";
 import { type Actor } from "../../core/access.ts";
@@ -20,12 +21,22 @@ function send(body: unknown, status = 200) {
     },
   });
 }
-function authenticate(req: Request, config: string): Actor {
+type Auth = {
+  FEMTO_ACCESS?: string;
+  FEMTO_LOCAL?: string;
+  FEMTO_ACTORS?: string;
+};
+async function authenticate(req: Request, env: Auth): Promise<Actor> {
   const key = /^Bearer ([A-Za-z0-9_-]+)$/i.exec(
     req.headers.get("authorization") ?? "",
   )?.[1];
+  if (!key) throw new Failure("unauthorized");
+  if (env.FEMTO_ACCESS !== undefined)
+    return resolveKey(access.parse(JSON.parse(env.FEMTO_ACCESS)), key);
+  if (env.FEMTO_LOCAL !== "1" || !env.FEMTO_ACTORS)
+    throw new Failure("unauthorized");
   const match = credentials
-    .parse(JSON.parse(config))
+    .parse(JSON.parse(env.FEMTO_ACTORS))
     .find((item) => item.key === key);
   if (!match) throw new Failure("unauthorized");
   return { id: match.id, grants: match.grants, actions: match.actions };
@@ -63,11 +74,11 @@ async function body(req: Request) {
 export async function handle(
   req: Request,
   store: Store,
-  config: string,
+  config: Auth,
   services: Services,
 ) {
   try {
-    const actor = authenticate(req, config);
+    const actor = await authenticate(req, config);
     const { pathname, search } = new URL(req.url);
     if (search) throw new Failure("invalid_input");
     if (req.method === "GET" && pathname === "/api/describe")

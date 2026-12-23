@@ -7,9 +7,15 @@ import { d1 } from "./adapters/d1/store.ts";
 export default {
   fetch(
     request: Request,
-    env: { DB: D1Database; FILES: R2Bucket; FEMTO_ACTORS: string },
+    env: {
+      DB: D1Database;
+      FILES: R2Bucket;
+      FEMTO_ACTORS?: string;
+      FEMTO_LOCAL?: string;
+      FEMTO_ACCESS?: string;
+    },
   ) {
-    return handle(request, d1(env.DB), env.FEMTO_ACTORS, {
+    return handle(request, d1(env.DB), env, {
       cancel: cancellations(env.DB),
       files: files(env.FILES),
     });

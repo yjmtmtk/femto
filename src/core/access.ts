@@ -9,7 +9,8 @@ const grant = z.strictObject({
 const key = z.string().regex(/^[a-zA-Z0-9_-]{32,128}$/);
 const id = z.string().min(1).max(120);
 const actions = z.array(z.string().min(1)).optional();
-const direct = z.strictObject({ id, key, actions, grants: z.array(grant) });
+export const identity = z.strictObject({ id, actions, grants: z.array(grant) });
+const direct = identity.extend({ key });
 export type Actor = Omit<z.infer<typeof direct>, "key">;
 
 const named = z
