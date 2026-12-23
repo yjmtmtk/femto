@@ -9,7 +9,10 @@ import { configuration } from "../src/operations/customers.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const full = { collection: "customers", allow: ["read", "create", "update"] };
+const full = {
+  collection: "customers",
+  allow: ["read", "create", "update", "search"],
+};
 const sales = {
   ...full,
   where: { assignedTo: "$user.id" },
@@ -106,6 +109,15 @@ test("assignee and field policy applies to REST, CLI client and MCP", async (t) 
     ),
   );
   assert.deepEqual(await a.run("customers", "records.list"), [updated]);
+  const search = (field: string, equals: string) =>
+    a.run("customers", "records.search", undefined, { field, equals });
+  assert.deepEqual(await search("name", "更新"), [updated]);
+  assert.deepEqual(await search("name", "別担当"), []);
+  for (const field of ["city", "assignedTo", "referrerId", "unknown"])
+    await assert.rejects(
+      search(field, "秘密"),
+      (err) => err instanceof ApiError && err.status === 422,
+    );
   const mcp = new Client({ name: "policy", version: "1" });
   await mcp.connect(
     new StdioClientTransport({
@@ -116,6 +128,12 @@ test("assignee and field policy applies to REST, CLI client and MCP", async (t) 
   );
   t.after(() => mcp.close());
   assert.doesNotMatch(JSON.stringify(await mcp.listTools()), /city|assignedTo/);
+  const hidden = await mcp.callTool({
+    name: "customers_records_search",
+    arguments: { field: "city", equals: "秘密" },
+  });
+  assert.equal(hidden.isError, true);
+  assert.doesNotMatch(JSON.stringify(hidden), /city|秘密/);
   const result = await mcp.callTool({
     name: "customers_records_list",
     arguments: {},

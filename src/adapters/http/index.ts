@@ -78,7 +78,7 @@ export async function handle(req: Request, store: Store, config: string) {
     const result = await execute(op, { store, actor, id }, () =>
       op.body ? body(req) : Promise.resolve(undefined),
     );
-    return send(result, op.method === "POST" ? 201 : 200);
+    return send(result, op.permission === "create" ? 201 : 200);
   } catch (error) {
     const code =
       error instanceof Failure && statuses.has(error.message)

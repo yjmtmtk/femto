@@ -9,7 +9,7 @@ Node.js 24、npm、Bash、curl を使います。npm や Cloudflare へのログ
 秘密値が表示されないようシェルのトレースを無効にしてください。
 
 ```bash
-git clone -b work/cli-mcp https://github.com/yjmtmtk/femto.git
+git clone -b work/access https://github.com/yjmtmtk/femto.git
 cd femto
 npm ci
 npm run check
@@ -70,3 +70,12 @@ npm に公開せず npx で動かす場合は次の手順を使います。
 npm pack -w cli
 FEMTO_TOKEN="$READER" npx --package=./yjmtmtk-femto-0.1.0-alpha.0.tgz femto describe
 ```
+
+### 担当顧客だけを検索する
+
+```bash
+echo '{"data":{"name":"駅前商店"}}' | FEMTO_TOKEN="$SALES" node cli/dist/main.js create customers
+echo '{"field":"name","equals":"駅前商店"}' | FEMTO_TOKEN="$SALES" node cli/dist/main.js search customers
+```
+
+この例では sales_01 が自動で担当者になります。SALES キーでは city を読んだり検索したりできません。

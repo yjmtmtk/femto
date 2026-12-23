@@ -19,13 +19,13 @@ type Operation = {
   name: string;
   method: string;
   path: string;
-  permission: "read" | "create" | "update";
+  permission: "read" | "create" | "update" | "search";
   description: string;
   body?: z.ZodType;
   run: (ctx: Context, value: unknown) => Promise<unknown>;
 };
 export function operations(actor: Actor): Operation[] {
-  const { assignee, project, registration, change } = policy(actor);
+  const { assignee, project, registration, change, search } = policy(actor);
   const present = (store: Store) => (row: import("../core/records.ts").Row) =>
     expand(store, [row], project, assignee).then((rows) => rows[0]);
   return [
@@ -38,6 +38,18 @@ export function operations(actor: Actor): Operation[] {
       run: ({ store }) =>
         store
           .list(collection, limit, assignee)
+          .then((rows) => expand(store, rows, project, assignee)),
+    },
+    {
+      name: "records.search",
+      method: "POST",
+      path: base + "/search",
+      permission: "search",
+      description: "閲覧可能な項目の完全一致で取引先を検索する",
+      body: search,
+      run: ({ store }, value) =>
+        store
+          .list(collection, limit, assignee, parse(search, value))
           .then((rows) => expand(store, rows, project, assignee)),
     },
     {
@@ -130,12 +142,13 @@ export function describe(actor: Actor) {
           description,
           method,
           path,
-          effect: permission === "read" ? "read" : "write",
+          effect:
+            permission === "read" || permission === "search" ? "read" : "write",
           arguments:
             path === single ? { id: { type: "string", required: true } } : {},
           input,
           output:
-            path === base && !body
+            (path === base && !body) || permission === "search"
               ? { type: "Record[]", limit }
               : { type: "Record" },
           errors: {

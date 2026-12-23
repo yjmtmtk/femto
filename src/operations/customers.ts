@@ -34,6 +34,8 @@ export const configuration = credentials.refine((entries) =>
         g.collection === collection &&
         (!g.fields ||
           (g.fields.every((field) => Object.hasOwn(customer.shape, field)) &&
+            (!g.allow.includes("search") ||
+              g.fields.some((f) => f === "name" || f === "city")) &&
             (!g.allow.includes("create") || g.fields.includes("name")) &&
             (!g.allow.includes("update") ||
               g.fields.some((field) => !g.where || field !== "assignedTo")))),
@@ -62,6 +64,10 @@ export function policy(actor: Actor) {
   return {
     assignee,
     readable,
+    search: z.strictObject({
+      field: z.enum(fields.filter((f) => f === "name" || f === "city")),
+      equals: z.string().max(240),
+    }),
     project,
     registration: z.strictObject({ data: writable }),
     change: z.strictObject({

@@ -2,10 +2,20 @@
 export WRITER="$(node -p 'crypto.randomUUID()')"
 export READER="$(node -p 'crypto.randomUUID()')"
 export DENIED="$(node -p 'crypto.randomUUID()')"
+export SALES="$(node -p 'crypto.randomUUID()')"
 export FEMTO_ACTORS="$(node -e '
-const actor = (id, key, allow) => ({id,key,grants:[{collection:"customers",allow}]});
-console.log(JSON.stringify([
-  actor("user_01",process.env.WRITER,["read","create","update"]),
-  actor("agent_reader",process.env.READER,["read"]),
-  actor("no_access",process.env.DENIED,[])
-]))')"
+const customers = allow => [{collection:"customers",allow}];
+const write = ["read","create","update","search"];
+console.log(JSON.stringify({
+  roles:{
+    manager: customers(write),
+    reader: customers(["read"]),
+    sales: [{collection:"customers",allow:write,where:{assignedTo:"$user.id"},fields:["name","referrerId"]}]
+  },
+  actors:[
+    {id:"user_01",key:process.env.WRITER,roles:["manager"]},
+    {id:"agent_reader",key:process.env.READER,roles:["reader"]},
+    {id:"no_access",key:process.env.DENIED,roles:[]},
+    {id:"sales_01",key:process.env.SALES,roles:["sales"]}
+  ]
+}))')"

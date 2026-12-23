@@ -31,6 +31,6 @@ work/customers の 67934e5 から work/cli-mcp を作成。
 - npm pack -w cli で README、package.json、JavaScript 3ファイルを収録。一時ディレクトリから npx --yes --package=./yjmtmtk-femto-0.1.0-alpha.0.tgz femto describe を実行。閲覧者には records.list と records.get だけが返った。
 - ルートと CLI は private。公開レジストリへの配布、外部 AI アプリ接続、init と dev の CLI コマンドは未実施。開発サーバーは npm run dev で起動する。
 
-## 次の担当者へ
+## 第3段階
 
-work/cli-mcp の先端を確認し README のテストを再現する。次は第3段階。担当者の異なる顧客を用意し、行制約を一覧の LIMIT より前に SQL で適用する。単件、更新、項目の説明とエラーにも同じ制約を適用して各入口で検証する。設計の理由は [architecture.md](architecture.md)、計画は [roadmap.md](roadmap.md) にある。
+work/access で 1a13d36 にロール、担当者条件と項目制限、f1d35da に紹介元の参照を実装。検索と開発用のロール設定も追加。npm run check と npm test で15件成功。担当外の行を51件作って一覧の上限より前に制約が効くこと、担当替え後の参照、非公開項目への書き込みと検索、MCP のツール説明を検証。次は予約取消と返席の一括確定。

@@ -15,7 +15,12 @@ export type Reference = { id: string; assignee?: string };
 export interface Store {
   getMany(collection: string, ids: string[], assignee?: string): Promise<Row[]>;
   insert(row: Row, reference?: Reference): Promise<void>;
-  list(collection: string, limit: number, assignee?: string): Promise<Row[]>;
+  list(
+    collection: string,
+    limit: number,
+    assignee?: string,
+    query?: { field: string; equals: string },
+  ): Promise<Row[]>;
   get(collection: string, id: string, assignee?: string): Promise<Row | null>;
   replaceIfVersionMatches(
     row: Row,
