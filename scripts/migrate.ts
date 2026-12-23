@@ -3,16 +3,31 @@ import type { Miniflare } from "miniflare";
 
 export async function migrate(mf: Miniflare) {
   const db = await mf.getD1Database("DB");
-  const sql = await readFile(
-    new URL("../migrations/0001_records.sql", import.meta.url),
-    "utf8",
-  );
-  await db.batch(
-    sql
-      .split(";")
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)",
+    )
+    .run();
+  for (const name of ["0001_records.sql", "0002_reservations.sql"]) {
+    if (
+      await db
+        .prepare("SELECT name FROM schema_migrations WHERE name=?")
+        .bind(name)
+        .first()
+    )
+      continue;
+    const sql = await readFile(
+      new URL("../migrations/" + name, import.meta.url),
+      "utf8",
+    );
+    const statements = sql
+      .split(/;\s*$/m)
       .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => db.prepare(s)),
-  );
+      .filter(Boolean);
+    await db.batch([
+      ...statements.map((s) => db.prepare(s)),
+      db.prepare("INSERT INTO schema_migrations(name) VALUES(?)").bind(name),
+    ]);
+  }
   return db;
 }
