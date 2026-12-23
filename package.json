@@ -11,7 +11,8 @@
     "dev": "node scripts/dev.ts",
     "build": "npm run build -w cli",
     "pretest": "npm run build",
-    "precheck": "npm run build"
+    "precheck": "npm run build",
+    "verify:package": "npm run build && node scripts/check-package.ts"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
