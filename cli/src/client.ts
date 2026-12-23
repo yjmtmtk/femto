@@ -64,6 +64,9 @@ export function client(env: NodeJS.ProcessEnv) {
         (o) => o.collection === collection && o.name === name,
       );
       if (!op) throw new ApiError(403, "forbidden");
+      return this.invoke(op, id, body);
+    },
+    async invoke(op: Operation, id?: unknown, body?: unknown) {
       const needsId = Object.hasOwn(op.arguments, "id");
       if (
         needsId !== (id !== undefined) ||

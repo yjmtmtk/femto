@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 async function main([command, collection, id, ...extra]: string[]) {
   if (!command || ["help", "--help", "-h"].includes(command)) {
     console.log(`femto describe
+femto mcp
 femto list COLLECTION
 femto get COLLECTION ID
 femto create COLLECTION < body.json
@@ -13,6 +14,10 @@ Set FEMTO_TOKEN and optionally FEMTO_URL (default http://127.0.0.1:8787).`);
     return;
   }
   const api = client(process.env);
+  if (command === "mcp" && collection === undefined) {
+    const { serve } = await import("./mcp.ts");
+    return serve(api);
+  }
   if (command === "describe" && !collection) return api.describe();
   if (
     !collection ||
