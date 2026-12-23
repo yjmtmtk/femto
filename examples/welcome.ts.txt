@@ -1,0 +1,9 @@
+// Copy to src/extensions/welcome.ts in a project using Femto.
+import {z} from "zod";
+import {action} from "../operations/action.ts";
+
+export const welcome=action(
+ "welcome","認証済みの利用者宛てに挨拶を返す",
+ z.strictObject({message:z.string().min(1).max(80)}),"read",{type:"Greeting"},
+ async({actor},{message})=>({recipient:actor.id,message})
+);

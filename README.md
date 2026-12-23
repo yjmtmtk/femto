@@ -93,3 +93,14 @@ echo "{\"articleId\":\"$article\"}" | FEMTO_TOKEN="$PUBLISHER" node cli/dist/mai
 echo "{\"articleId\":\"$article\",\"version\":1}" | FEMTO_TOKEN="$PUBLISHER" node cli/dist/main.js run publish-news
 echo "{\"articleId\":\"$article\"}" | FEMTO_TOKEN="$AUDIENCE" node cli/dist/main.js run read-news
 ```
+
+### フォーム申請と審査
+
+```bash
+echo '{"subject":"利用申請","message":"利用希望日を登録します"}' | FEMTO_TOKEN="$APPLICANT" node cli/dist/main.js run submit-form
+echo '{}' | FEMTO_TOKEN="$REVIEWER" node cli/dist/main.js run review-inbox
+```
+
+審査は review-form に applicationId、version、decision（approved または returned）、comment を渡します。本人は my-application で状況を確認し、差し戻された場合に resubmit-form で再提出できます。
+
+[TypeScript SDK の導入と独自 Action の追加手順](docs/integration.md)

@@ -42,3 +42,14 @@ work/reservations の 9a0eca8 で D1 台帳と通知予定を追加し、続い�
 ## 第5段階
 
 work/publishing で CMS の基本操作とローカル R2 のテキスト添付を追加。npm run check と node --test tests/extensions.test.ts tests/action.test.ts tests/http.test.ts で5件成功。下書きの非公開、本人承認の拒否、同時公開、顧客の既存契約を確認。次はフォーム、審査フローと SDK。
+
+## 第6段階と引き継ぎ
+
+最新の作業先は work/forms-sdk。先行ブランチの変更もすべて含む。main は初期構成だけで、マージは未実施。
+
+- edbf9ee で申請フォームと審査の状態遷移を実装。申請者以外の再提出、自己承認、古いバージョン、承認済み申請の再提出を拒否する。
+- da8adc5 で @yjmtmtk/femto の開発版 0.2.0-alpha.0 に TypeScript SDK を追加。npm pack -w cli で生成した tgz を別の npm プロジェクトにインストールし、tsc --strict --module nodenext --target ES2023、SDK での顧客登録・取得、npx --offline femto list customers を確認。
+- da8adc5 を GitHub から新しいディレクトリに clone。npm ci、npm run check、npm test に成功。20件成功、失敗・スキップ0件。Miniflare のローカル D1 と R2 を使用。依存導入時の npm 警告は第1段階と同様。
+- 作業コピーを別途用意し、examples/welcome.ts.txt の登録、型検査、専用キーでの describe と HTTP 呼び出しに成功。手順は [integration.md](integration.md)。
+
+次は本番運用前の課題を [roadmap.md](roadmap.md) から選ぶ。公開ライセンス、npm 公開、main への統合は未決定。本番の認証、Cloudflare 上の動作、外部通知、実際の AI アプリからの接続は未検証。
