@@ -31,3 +31,12 @@ test("patch requires a positive integer version and nonempty changes", () => {
   for (const data of [{}, { id: "x" }, { name: " " }, { city: 5 }])
     assert.equal(change.safeParse({ version: 1, data }).success, false);
 });
+test("Unicode supplementary characters count once, as in JSON Schema", () => {
+  const name = "𠮷".repeat(120),
+    city = "🌊".repeat(80);
+  registration.parse({ data: { name, city } });
+  assert.equal(
+    change.safeParse({ version: 1, data: { city: city + "市" } }).success,
+    false,
+  );
+});
