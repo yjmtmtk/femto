@@ -1,6 +1,6 @@
 {
   "name": "@yjmtmtk/femto",
-  "version": "0.1.0-alpha.0",
+  "version": "0.2.0-alpha.0",
   "private": true,
   "type": "module",
   "description": "Femto HTTP client and MCP server",
@@ -24,5 +24,12 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3"
-  }
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/sdk.d.ts",
+      "import": "./dist/sdk.js"
+    }
+  },
+  "types": "./dist/sdk.d.ts"
 }

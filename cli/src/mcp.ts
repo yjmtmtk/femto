@@ -28,7 +28,7 @@ function tool(op: Operation) {
 }
 export async function serve(api: Client) {
   const server = new Server(
-    { name: "femto", version: "0.1.0-alpha.0" },
+    { name: "femto", version: "0.2.0-alpha.0" },
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => {
@@ -40,7 +40,9 @@ export async function serve(api: Client) {
       const { operations } = await api.describe();
       const op = operations.find((entry) => toolName(entry) === params.name);
       if (!op) throw new ApiError(403, "forbidden");
-      const { id, ...body } = params.arguments ?? {};
+      const body = { ...params.arguments };
+      const id = Object.hasOwn(op.arguments, "id") ? body.id : undefined;
+      if (Object.hasOwn(op.arguments, "id")) delete body.id;
       if (!op.input && Object.keys(body).length)
         throw new ApiError(422, "invalid_input");
       const value = await api.invoke(op, id, op.input ? body : undefined);

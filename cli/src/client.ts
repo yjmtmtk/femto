@@ -4,10 +4,20 @@ export type Operation = {
   method: string;
   path: string;
   description: string;
+  effect: "read" | "write";
+  output: Record<string, unknown>;
+  errors: Record<string, string>;
   arguments: Record<string, unknown>;
   input?: { properties: Record<string, unknown>; required?: string[] };
 };
-type Description = { actor: string; operations: Operation[] };
+export type Description = {
+  actor: string;
+  collections: Record<
+    string,
+    { description: string; fields: Record<string, unknown> }
+  >;
+  operations: Operation[];
+};
 export class ApiError extends Error {
   status: number;
   constructor(status: number, code: string) {
@@ -18,7 +28,7 @@ export class ApiError extends Error {
     return { status: this.status, error: { code: this.message } };
   }
 }
-export function client(env: NodeJS.ProcessEnv) {
+export function client(env: Record<string, string | undefined>) {
   const token = env.FEMTO_TOKEN;
   if (!token) throw new ApiError(401, "unauthorized");
   const url = new URL(env.FEMTO_URL ?? "http://127.0.0.1:8787");

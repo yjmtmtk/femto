@@ -23,3 +23,16 @@ MCP クライアントではコマンド femto、引数 mcp を指定してく�
 echo '{"field":"name","equals":"サンプル商店"}' | femto search customers
 echo '{"reservationId":"r","requestId":"req_1"}' | femto run cancel-reservation
 ```
+
+## TypeScript SDK
+
+Node.js のサーバー側から利用します。トークンはブラウザに埋め込まないでください。
+
+```ts
+import { createFemto } from "@yjmtmtk/femto";
+const api = createFemto({token: process.env.FEMTO_TOKEN!});
+const info = await api.describe();
+const rows = await api.customers.list();
+```
+
+項目制限により data の一部は含まれない場合があります。api.run で呼ぶ独自 Action の返り値は unknown なので、利用側で型を確認してください。
