@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { start } from "../scripts/local.ts";
 import { client, ApiError } from "../cli/src/client.ts";
-import { configuration } from "../src/operations/customers.ts";
+import { configuration } from "../src/operations/configuration.ts";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 

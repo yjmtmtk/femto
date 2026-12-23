@@ -16,3 +16,10 @@ echo '{"version":1,"data":{"city":"旭川市"}}' | femto update customers "$id"
 成功時は標準出力に JSON を出力します。失敗時は標準エラー出力に status と error.code を含む JSON を出力し、終了コード1を返します。status が0なら接続先や通信を確認してください。
 
 MCP クライアントではコマンド femto、引数 mcp を指定してください。環境変数はクライアントの秘密情報管理機能から渡します。ツールの引数は本文の各項目と、必要な場合に id です。まず閲覧専用キーで動作を確認してください。
+
+検索と Action も標準入力で JSON を受け取ります。予約取消は同じ依頼の再送時に同じ requestId を使います。
+
+```bash
+echo '{"field":"name","equals":"サンプル商店"}' | femto search customers
+echo '{"reservationId":"r","requestId":"req_1"}' | femto run cancel-reservation
+```

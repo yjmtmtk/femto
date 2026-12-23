@@ -1,4 +1,5 @@
-import { configuration as credentials } from "../../operations/customers.ts";
+import type { Cancel } from "../../extensions/reservations.ts";
+import { configuration as credentials } from "../../operations/configuration.ts";
 import { type Actor } from "../../core/access.ts";
 import { Failure, type Store } from "../../core/records.ts";
 import { describe, execute, operations } from "../../operations/index.ts";
@@ -27,7 +28,7 @@ function authenticate(req: Request, config: string): Actor {
     .parse(JSON.parse(config))
     .find((item) => item.key === key);
   if (!match) throw new Failure("unauthorized");
-  return { id: match.id, grants: match.grants };
+  return { id: match.id, grants: match.grants, actions: match.actions };
 }
 async function body(req: Request) {
   if (
@@ -59,7 +60,12 @@ async function body(req: Request) {
     throw new Failure("invalid_input");
   }
 }
-export async function handle(req: Request, store: Store, config: string) {
+export async function handle(
+  req: Request,
+  store: Store,
+  config: string,
+  cancel: Cancel,
+) {
   try {
     const actor = authenticate(req, config);
     const { pathname, search } = new URL(req.url);
@@ -75,7 +81,7 @@ export async function handle(req: Request, store: Store, config: string) {
           : o.path === pathname),
     );
     if (!op) throw new Failure("not_found");
-    const result = await execute(op, { store, actor, id }, () =>
+    const result = await execute(op, { store, actor, id, cancel }, () =>
       op.body ? body(req) : Promise.resolve(undefined),
     );
     return send(result, op.permission === "create" ? 201 : 200);

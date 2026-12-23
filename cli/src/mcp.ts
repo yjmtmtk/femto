@@ -7,6 +7,7 @@ import {
 import { ApiError, type Client, type Operation } from "./client.ts";
 
 function toolName(op: Operation) {
+  if (op.collection === "actions") return op.name.replaceAll("-", "_");
   return op.collection + "_" + op.name.replaceAll(".", "_");
 }
 function tool(op: Operation) {

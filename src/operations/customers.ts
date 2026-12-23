@@ -1,3 +1,5 @@
+import type { Actor } from "../core/access.ts";
+import type { Row } from "../core/records.ts";
 import { z } from "zod";
 
 export const collection = "customers";
@@ -23,25 +25,6 @@ export const change = z.strictObject({
   version: z.number().int().positive(),
   data: customer.partial().refine((value) => Object.keys(value).length > 0),
 });
-
-import { credentials, type Actor } from "../core/access.ts";
-import type { Row } from "../core/records.ts";
-
-export const configuration = credentials.refine((entries) =>
-  entries.every((actor) =>
-    actor.grants.every(
-      (g) =>
-        g.collection === collection &&
-        (!g.fields ||
-          (g.fields.every((field) => Object.hasOwn(customer.shape, field)) &&
-            (!g.allow.includes("search") ||
-              g.fields.some((f) => f === "name" || f === "city")) &&
-            (!g.allow.includes("create") || g.fields.includes("name")) &&
-            (!g.allow.includes("update") ||
-              g.fields.some((field) => !g.where || field !== "assignedTo")))),
-    ),
-  ),
-);
 
 export function policy(actor: Actor) {
   const grant = actor.grants.find((g) => g.collection === collection);

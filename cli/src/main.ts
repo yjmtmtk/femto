@@ -6,6 +6,7 @@ async function main([command, collection, id, ...extra]: string[]) {
   if (!command || ["help", "--help", "-h"].includes(command)) {
     console.log(`femto describe
 femto mcp
+femto run ACTION < body.json
 femto list COLLECTION
 femto search COLLECTION < query.json
 femto get COLLECTION ID
@@ -23,17 +24,23 @@ Set FEMTO_TOKEN and optionally FEMTO_URL (default http://127.0.0.1:8787).`);
   if (
     !collection ||
     extra.length ||
-    !["list", "get", "create", "update", "search"].includes(command)
+    !["run", "list", "get", "create", "update", "search"].includes(command)
   )
     throw new ApiError(422, "invalid_input");
   let body;
-  if (command === "search" || command === "create" || command === "update") {
+  if (
+    command === "run" ||
+    command === "search" ||
+    command === "create" ||
+    command === "update"
+  ) {
     try {
       body = JSON.parse(readFileSync(0, "utf8"));
     } catch {
       throw new ApiError(422, "invalid_input");
     }
   }
+  if (command === "run") return api.run("actions", collection, id, body);
   return api.run(collection, "records." + command, id, body);
 }
 try {

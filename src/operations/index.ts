@@ -1,3 +1,8 @@
+import {
+  actionName,
+  cancellation,
+  type Cancel,
+} from "../extensions/reservations.ts";
 import { expand, reference } from "./relations.ts";
 import { z } from "zod";
 import { permits, type Actor } from "../core/access.ts";
@@ -14,12 +19,12 @@ import { collection, description, customer, policy } from "./customers.ts";
 const base = "/api/collections/" + collection + "/records";
 const single = base + "/{id}";
 const limit = 50;
-type Context = { store: Store; actor: Actor; id: string };
+type Context = { cancel: Cancel; store: Store; actor: Actor; id: string };
 type Operation = {
   name: string;
   method: string;
   path: string;
-  permission: "read" | "create" | "update" | "search";
+  permission: "read" | "create" | "update" | "search" | "action";
   description: string;
   body?: z.ZodType;
   run: (ctx: Context, value: unknown) => Promise<unknown>;
@@ -29,6 +34,17 @@ export function operations(actor: Actor): Operation[] {
   const present = (store: Store) => (row: import("../core/records.ts").Row) =>
     expand(store, [row], project, assignee).then((rows) => rows[0]);
   return [
+    {
+      name: actionName,
+      method: "POST",
+      path: "/api/actions/" + actionName,
+      permission: "action",
+      description:
+        "予約を取り消して返席する。再送時は同じ requestId を指定する",
+      body: cancellation,
+      run: ({ cancel, actor }, value) =>
+        cancel(actor.id, parse(cancellation, value)),
+    },
     {
       name: "records.list",
       method: "GET",
@@ -107,23 +123,25 @@ export function operations(actor: Actor): Operation[] {
   ];
 }
 
+function authorized(actor: Actor, op: Operation) {
+  return op.permission === "action"
+    ? actor.actions?.includes(op.name) === true
+    : permits(actor, collection, op.permission);
+}
 export function execute(
   op: Operation,
   ctx: Context,
   input: () => Promise<unknown>,
 ) {
-  if (!permits(ctx.actor, collection, op.permission))
-    throw new Failure("forbidden");
+  if (!authorized(ctx.actor, op)) throw new Failure("forbidden");
   return input().then((value) => op.run(ctx, value));
 }
 
 export function describe(actor: Actor) {
-  const visible = operations(actor).filter((op) =>
-    permits(actor, collection, op.permission),
-  );
+  const visible = operations(actor).filter((op) => authorized(actor, op));
   return {
     actor: actor.id,
-    collections: visible.length
+    collections: permits(actor, collection, "read")
       ? {
           [collection]: {
             description,
@@ -138,7 +156,7 @@ export function describe(actor: Actor) {
           Object.assign(input.properties!.data as object, { minProperties: 1 });
         return {
           name,
-          collection,
+          collection: permission === "action" ? "actions" : collection,
           description,
           method,
           path,
@@ -148,14 +166,22 @@ export function describe(actor: Actor) {
             path === single ? { id: { type: "string", required: true } } : {},
           input,
           output:
-            (path === base && !body) || permission === "search"
-              ? { type: "Record[]", limit }
-              : { type: "Record" },
+            permission === "action"
+              ? {
+                  type: "Receipt",
+                  fields: ["reservationId", "sessionId", "quantity", "eventId"],
+                }
+              : (path === base && !body) || permission === "search"
+                ? { type: "Record[]", limit }
+                : { type: "Record" },
           errors: {
             unauthorized: "認証情報を確認",
             forbidden: "権限を再確認",
             invalid_input: "入力を修正",
             ...(path === single ? { not_found: "IDを確認" } : {}),
+            ...(permission === "action"
+              ? { conflict: "予約状態と依頼IDを確認" }
+              : {}),
             ...(permission === "update"
               ? { conflict: "再取得し変更内容を確認" }
               : {}),

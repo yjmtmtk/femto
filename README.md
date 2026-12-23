@@ -9,7 +9,7 @@ Node.js 24、npm、Bash、curl を使います。npm や Cloudflare へのログ
 秘密値が表示されないようシェルのトレースを無効にしてください。
 
 ```bash
-git clone -b work/access https://github.com/yjmtmtk/femto.git
+git clone -b work/reservations https://github.com/yjmtmtk/femto.git
 cd femto
 npm ci
 npm run check
@@ -79,3 +79,7 @@ echo '{"field":"name","equals":"駅前商店"}' | FEMTO_TOKEN="$SALES" node cli/
 ```
 
 この例では sales_01 が自動で担当者になります。SALES キーでは city を読んだり検索したりできません。
+
+### 予約取消
+
+開発用 BOOKING キーにだけ取消を許可しています。予約データを作成する実サービスは含みません。ローカル D1 にテスト用の予約を用意して3つの入口から同じ依頼を再送する例は `npm run build && node --test tests/action.test.ts tests/reservations.test.ts` で動かせます。

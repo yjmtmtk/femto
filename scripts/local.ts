@@ -1,6 +1,6 @@
 import { build } from "esbuild";
 import { Miniflare } from "miniflare";
-import { configuration as credentials } from "../src/operations/customers.ts";
+import { configuration as credentials } from "../src/operations/configuration.ts";
 import { migrate } from "./migrate.ts";
 
 export async function start(config: string, directory: string, port = 0) {

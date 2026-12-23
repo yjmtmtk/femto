@@ -8,7 +8,8 @@ const grant = z.strictObject({
 });
 const key = z.string().regex(/^[a-zA-Z0-9_-]{32,128}$/);
 const id = z.string().min(1).max(120);
-const direct = z.strictObject({ id, key, grants: z.array(grant) });
+const actions = z.array(z.string().min(1)).optional();
+const direct = z.strictObject({ id, key, actions, grants: z.array(grant) });
 export type Actor = Omit<z.infer<typeof direct>, "key">;
 
 const named = z
@@ -17,7 +18,9 @@ const named = z
       z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/),
       z.array(grant),
     ),
-    actors: z.array(z.strictObject({ id, key, roles: z.array(z.string()) })),
+    actors: z.array(
+      z.strictObject({ id, key, actions, roles: z.array(z.string()) }),
+    ),
   })
   .transform(({ roles, actors }, ctx) =>
     actors.map(({ roles: names, ...actor }) => ({
