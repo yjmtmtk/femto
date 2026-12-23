@@ -3,13 +3,28 @@
 人と AI が同じ操作定義と権限でデータを扱える軽量バックエンド。管理画面や LLM 契約は不要です。
 REST、CLI、MCP から取引先を登録・参照・更新できます。閲覧専用の AI は、接続時に自分が使える操作を確認できます。
 
-## ローカルで試す
+## 開発版から新規プロジェクトを作る
+
+Node.js 24 と npm を使用します。npm レジストリには未公開です。開発版の tgz があるディレクトリで実行します。
+
+```bash
+pkg="$PWD/yjmtmtk-femto-0.3.0-alpha.0.tgz"
+npx --package="$pkg" femto init demo
+cd demo
+npm install
+npm run check
+npx --package="$pkg" femto dev
+```
+
+初期化先は新規ディレクトリに限ります。開発用キーは .local/dev.token に保存されます。使い方は [CLI ガイド](cli/README.md) を参照してください。
+
+## リポジトリから起動する
 
 Node.js 24、npm、Bash、curl を使います。npm や Cloudflare へのログインは不要です。
 秘密値が表示されないようシェルのトレースを無効にしてください。
 
 ```bash
-git clone -b work/forms-sdk https://github.com/yjmtmtk/femto.git
+git clone -b work/operations https://github.com/yjmtmtk/femto.git
 cd femto
 npm ci
 npm run check
@@ -46,6 +61,9 @@ curl -fsS -H "Authorization: Bearer $DENIED" "$api/describe"
 
 - [初期設計](docs/FEMTO-START.md) と [設計判断・API 契約](docs/architecture.md)
 - [ロードマップ](docs/roadmap.md) と [開発経緯・検証結果](docs/progress.md)
+- [キー管理・監査・ページ取得](docs/operations.md)
+- [Cloudflare ビルドと検証環境の準備](docs/cloudflare.md)
+- [npm パッケージの検証](docs/release.md)
 - [エージェント向け手順](AGENTS.md)
 
 CLI は未公開です。npm の `femto` は別製品です。ライセンスは選定中です。

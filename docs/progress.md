@@ -53,3 +53,20 @@ work/publishing で CMS の基本操作とローカル R2 のテキスト添付�
 - 作業コピーを別途用意し、examples/welcome.ts.txt の登録、型検査、専用キーでの describe と HTTP 呼び出しに成功。手順は [integration.md](integration.md)。
 
 次は本番運用前の課題を [roadmap.md](roadmap.md) から選ぶ。公開ライセンス、npm 公開、main への統合は未決定。本番の認証、Cloudflare 上の動作、外部通知、実際の AI アプリからの接続は未検証。
+
+## 運用準備フェーズ
+
+現在の作業ブランチは work/operations。work/forms-sdk の 964eaf7 までの変更を含む。main は初期構成のまま。
+
+|コミット|変更と確認結果|
+|---|---|
+|5d94881|FEMTO_ACCESS と scripts/keys.ts。ローカルで発行、期限切れ、交換、旧キー失効、権限縮小を確認|
+|0a6944d|0003_audit.sql で監査・履歴を追加。履歴作成の障害を模擬してロールバックを確認|
+|33fa139|顧客・申請のページ取得。作成日時が同一の80件から担当60件を重複なく取得し、途中の追加も検証|
+|6157d06|CLI 0.3.0-alpha.0。別ディレクトリから tgz を指定して npx、init、npm install、npm run check、dev、登録とページ取得を確認|
+|e0428e5|cf 1.3.0 と Vite 8.4.5 のビルド例。ワークスペース直下では cf が失敗したため、init が生成する独立プロジェクトで検証。生成した Worker の 401 と 200 を Miniflare で確認|
+|13311f1|npm run verify:package でパス検査、新規インストール、CLI 初期化、SDK 読み込みと SHA-256 表示を確認|
+
+GitHub から 6157d06 を新規 clone し、npm ci、npm run check、node --test --test-concurrency=3 tests/*.test.ts を実行。24件成功、失敗とスキップは0件。13311f1 で npm run check と npm test も再実行し、全24件成功。
+
+実運用前に [キー管理と監査](operations.md)、[Cloudflare](cloudflare.md)、[配布検証](release.md) を参照する。GitHub Actions はサンプルのみ。クラウドへの実配備、npm 公開、main 統合、組織間の共有 DB、実通知は未実施。次は [ロードマップ](roadmap.md) の配送とファイル回収を検証する。
