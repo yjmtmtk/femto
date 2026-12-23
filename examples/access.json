@@ -5,7 +5,7 @@
       "grants": [
         {
           "collection": "customers",
-          "allow": ["read", "create", "update", "search"],
+          "allow": ["read", "create", "update", "search", "page"],
           "where": { "assignedTo": "$user.id" },
           "fields": ["name", "city"]
         }

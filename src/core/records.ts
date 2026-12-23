@@ -20,6 +20,7 @@ export interface Store {
     limit: number,
     assignee?: string,
     query?: { field: string; equals: string },
+    cursor?: Pick<Row, "id" | "createdAt">,
   ): Promise<Row[]>;
   get(collection: string, id: string, assignee?: string): Promise<Row | null>;
   replaceIfVersionMatches(

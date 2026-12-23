@@ -1,3 +1,4 @@
+import { page, pageInput } from "../core/page.ts";
 import { actions } from "./actions.ts";
 import type { Context } from "./action.ts";
 import { expand, reference } from "./relations.ts";
@@ -20,7 +21,7 @@ type Operation = {
   name: string;
   method: string;
   path: string;
-  permission: "read" | "create" | "update" | "search" | "action";
+  permission: "read" | "create" | "update" | "search" | "page" | "action";
   description: string;
   body?: z.ZodType;
   effect?: "read" | "write";
@@ -29,10 +30,36 @@ type Operation = {
 };
 export function operations(actor: Actor): Operation[] {
   const { assignee, project, registration, change, search } = policy(actor);
+  const paging = permits(actor, collection, "search")
+    ? pageInput.extend({ filter: search.optional() })
+    : pageInput;
   const present = (store: Store) => (row: import("../core/records.ts").Row) =>
     expand(store, [row], project, assignee).then((rows) => rows[0]);
   return [
     ...actions,
+    {
+      name: "records.page",
+      method: "POST",
+      path: base + "/page",
+      permission: "page",
+      effect: "read",
+      description:
+        "担当範囲の顧客をページ単位で取得する。次回は nextCursor を cursor に渡す",
+      body: paging,
+      output: { type: "Page", limit, fields: ["items", "nextCursor"] },
+      run: async ({ store }, value) => {
+        const result = await page(
+          store,
+          collection,
+          parse(paging, value),
+          assignee,
+        );
+        return {
+          ...result,
+          items: await expand(store, result.items, project, assignee),
+        };
+      },
+    },
     {
       name: "records.list",
       method: "GET",

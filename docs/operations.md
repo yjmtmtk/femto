@@ -34,3 +34,16 @@ FROM audit_log ORDER BY sequence DESC LIMIT 50;
 ```
 
 履歴は非公開の項目を含む。通常の API からは取得できない。D1 への直接アクセスを管理者に限定し、保持期限を定めて過去の revisions を削除すること。自動削除と改ざん耐性は未実装。R2 オブジェクトの回収時には履歴の参照も確認する。
+
+## ページ単位の取得
+
+従来の list、search、review-inbox は最大50件の配列を返す。顧客のページ取得は read と page の両方を許可する。運用キーでも両方を指定する。申請には review-page を独立して付与する。
+
+```bash
+echo '{"limit":10}' | FEMTO_TOKEN="$SALES" node cli/dist/main.js page customers
+echo '{"limit":10}' | FEMTO_TOKEN="$REVIEWER" node cli/dist/main.js run review-page
+```
+
+顧客は POST /api/collections/customers/records/page、申請は POST /api/actions/review-page。limit は1〜50、既定50。返り値は items と nextCursor。次の要求では nextCursor のオブジェクトをそのまま cursor に渡す。null なら終了する。顧客で search も許可した場合、filter に field と equals を指定できる。ページ間で同じ条件を指定する。
+
+作成時刻と ID の降順で、前の最後の行より後の行だけを取得する。カーソルは位置を表し、権限は毎回検査する。読み取り中に追加された先頭の行は次の巡回で取得する。担当変更や条件変更があれば結果は変わる。固定スナップショットではない。

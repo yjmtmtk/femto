@@ -60,16 +60,17 @@ export function d1(db: D1Database): Store {
         .run();
       if (!result.meta.changes) throw new Failure("invalid_input");
     },
-    async list(collection, limit, assignee, query) {
+    async list(collection, limit, assignee, query, cursor) {
       const filter = scope(assignee);
       const result = await db
         .prepare(
-          `SELECT * FROM records WHERE collection=?${filter.sql} ${query ? "AND json_extract(data,?)=?" : ""} ORDER BY createdAt DESC,id DESC LIMIT ?`,
+          `SELECT * FROM records WHERE collection=?${filter.sql} ${query ? "AND json_extract(data,?)=?" : ""} ${cursor ? "AND (createdAt,id)<(?,?)" : ""} ORDER BY createdAt DESC,id DESC LIMIT ?`,
         )
         .bind(
           collection,
           ...filter.args,
           ...(query ? ["$." + query.field, query.equals] : []),
+          ...(cursor ? [cursor.createdAt, cursor.id] : []),
           limit,
         )
         .all<Stored>();

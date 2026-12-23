@@ -11,7 +11,7 @@ export APPLICANT="$(node -p 'crypto.randomUUID()')"
 export REVIEWER="$(node -p 'crypto.randomUUID()')"
 export FEMTO_ACTORS="$(node -e '
 const customers = allow => [{collection:"customers",allow}];
-const write = ["read","create","update","search"];
+const write = ["read","create","update","search","page"];
 console.log(JSON.stringify({
   roles:{
     manager: customers(write),
@@ -26,7 +26,7 @@ console.log(JSON.stringify({
     {id:"publisher",key:process.env.PUBLISHER,roles:[],actions:["preview-news","publish-news"]},
     {id:"audience",key:process.env.AUDIENCE,roles:[],actions:["read-news"]},
     {id:"applicant",key:process.env.APPLICANT,roles:[],actions:["submit-form","resubmit-form","my-application"]},
-    {id:"reviewer",key:process.env.REVIEWER,roles:[],actions:["review-inbox","review-form"]},
+    {id:"reviewer",key:process.env.REVIEWER,roles:[],actions:["review-inbox","review-page","review-form"]},
     {id:"booking_bot",key:process.env.BOOKING,roles:[],actions:["cancel-reservation"]},
     {id:"sales_01",key:process.env.SALES,roles:["sales"]}
   ]

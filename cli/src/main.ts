@@ -8,6 +8,7 @@ async function main([command, collection, id, ...extra]: string[]) {
 femto mcp
 femto run ACTION < body.json
 femto list COLLECTION
+femto page COLLECTION < page.json
 femto search COLLECTION < query.json
 femto get COLLECTION ID
 femto create COLLECTION < body.json
@@ -24,11 +25,14 @@ Set FEMTO_TOKEN and optionally FEMTO_URL (default http://127.0.0.1:8787).`);
   if (
     !collection ||
     extra.length ||
-    !["run", "list", "get", "create", "update", "search"].includes(command)
+    !["run", "list", "page", "get", "create", "update", "search"].includes(
+      command,
+    )
   )
     throw new ApiError(422, "invalid_input");
   let body;
   if (
+    command === "page" ||
     command === "run" ||
     command === "search" ||
     command === "create" ||

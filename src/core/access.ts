@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const grant = z.strictObject({
   collection: z.string().min(1),
-  allow: z.array(z.enum(["read", "create", "update", "search"])),
+  allow: z.array(z.enum(["read", "create", "update", "search", "page"])),
   fields: z.array(z.string().min(1)).min(1).optional(),
   where: z.strictObject({ assignedTo: z.literal("$user.id") }).optional(),
 });
@@ -49,7 +49,7 @@ export const credentials = z
 export function permits(
   actor: Actor,
   collection: string,
-  permission: "read" | "create" | "update" | "search",
+  permission: "read" | "create" | "update" | "search" | "page",
 ) {
   return actor.grants.some(
     (g) =>

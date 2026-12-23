@@ -7,6 +7,8 @@ export type CustomerData = {
   assignedTo?: string;
   referrerId?: string;
 };
+export type Cursor = { createdAt: string; id: string };
+export type Page<T> = { items: T[]; nextCursor: Cursor | null };
 export interface Customer {
   id: string;
   collection: "customers";
@@ -26,6 +28,14 @@ export function createFemto(options: { token: string; url?: string }) {
   return {
     describe: api.describe,
     customers: {
+      page: (
+        options: {
+          limit?: number;
+          cursor?: Cursor;
+          filter?: { field: "name" | "city"; equals: string };
+        } = {},
+      ): Promise<Page<Customer>> =>
+        api.run("customers", "records.page", undefined, options),
       list: (): Promise<Customer[]> => api.run("customers", "records.list"),
       get: (id: string): Promise<Customer> =>
         api.run("customers", "records.get", id),

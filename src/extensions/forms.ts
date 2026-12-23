@@ -1,3 +1,4 @@
+import { page, pageInput } from "../core/page.ts";
 import { z } from "zod";
 import { create, read, patch, Failure } from "../core/records.ts";
 import { action } from "../operations/action.ts";
@@ -16,6 +17,14 @@ const lookup = z.strictObject({ applicationId: z.string().min(1) });
 const versioned = lookup.extend({ version: z.number().int().positive() });
 const output = { type: "Application" };
 export const forms = [
+  action(
+    "review-page",
+    "申請をページ単位で取得する",
+    pageInput,
+    "read",
+    { type: "Page", limit: 50, fields: ["items", "nextCursor"] },
+    ({ store }, input) => page(store, collection, input),
+  ),
   action(
     "submit-form",
     "申請を提出する",

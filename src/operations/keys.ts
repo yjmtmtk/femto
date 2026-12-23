@@ -10,7 +10,7 @@ const key = z.strictObject({
   digest: z.string().regex(/^[a-f0-9]{64}$/),
   expiresAt: z.iso.datetime(),
   revoked: z.boolean(),
-  permissions: z.array(z.enum(["read", "create", "update", "search"])),
+  permissions: z.array(z.enum(["read", "create", "update", "search", "page"])),
   actions: z.array(z.string()),
 });
 export const access = z
