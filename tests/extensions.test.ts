@@ -70,3 +70,49 @@ test("R2 attachments follow news visibility and publication requires separate ap
     status(409),
   );
 });
+
+test("form workflow protects ownership, revision and approval transitions", async (t) => {
+  const { run } = await fixture(t, [
+    ["submit-form", "my-application", "resubmit-form", "review-form"],
+    ["review-inbox", "review-form"],
+    ["my-application", "resubmit-form"],
+  ]);
+  const input = { subject: "利用申請", message: "申請内容" };
+  await assert.rejects(
+    run(0, "submit-form", { ...input, state: "approved" }),
+    status(422),
+  );
+  const row = await run(0, "submit-form", input);
+  const lookup = { applicationId: row.id };
+  assert.deepEqual(await run(1, "review-inbox", {}), [row]);
+  await assert.rejects(run(2, "my-application", lookup), status(404));
+  const decision = {
+    ...lookup,
+    version: 1,
+    decision: "returned",
+    comment: "追記してください",
+  };
+  await assert.rejects(run(0, "review-form", decision), status(403));
+  const returned = await run(1, "review-form", decision);
+  assert.equal(returned.data.state, "returned");
+  const revision = { ...input, ...lookup, version: 2, message: "追記済み" };
+  await assert.rejects(run(2, "resubmit-form", revision), status(404));
+  assert.equal((await run(0, "resubmit-form", revision)).version, 3);
+  await assert.rejects(run(1, "review-form", decision), status(409));
+  const approval = {
+    ...decision,
+    version: 3,
+    decision: "approved",
+    comment: "承認",
+  };
+  const results = await Promise.allSettled([
+    run(1, "review-form", approval),
+    run(1, "review-form", approval),
+  ]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  assert.equal((await run(0, "my-application", lookup)).data.state, "approved");
+  await assert.rejects(
+    run(0, "resubmit-form", { ...revision, version: 4 }),
+    status(409),
+  );
+});

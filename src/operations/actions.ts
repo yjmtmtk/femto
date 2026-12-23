@@ -1,3 +1,4 @@
+import { forms } from "../extensions/forms.ts";
 import { actionName, cancellation } from "../extensions/reservations.ts";
 import { news } from "../extensions/news.ts";
 import { action } from "./action.ts";
@@ -14,4 +15,5 @@ export const actions = [
     ({ actor, cancel }, input) => cancel(actor.id, input),
   ),
   ...news,
+  ...forms,
 ];
