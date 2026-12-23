@@ -10,7 +10,11 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
 const full = { collection: "customers", allow: ["read", "create", "update"] };
-const sales = { ...full, where: { assignedTo: "$user.id" }, fields: ["name"] };
+const sales = {
+  ...full,
+  where: { assignedTo: "$user.id" },
+  fields: ["name", "referrerId"],
+};
 const admin = crypto.randomUUID(),
   alice = crypto.randomUUID(),
   bob = crypto.randomUUID();
@@ -120,10 +124,40 @@ test("assignee and field policy applies to REST, CLI client and MCP", async (t) 
     JSON.parse((result.content as { text: string }[])[0]!.text),
     [updated],
   );
+  const linked = await a.run("customers", "records.create", undefined, {
+    data: { name: "紹介先", referrerId: row.id },
+  });
+  assert.deepEqual(linked.relations.referrer, {
+    id: row.id,
+    data: { name: "更新" },
+  });
+  for (const referrerId of [own.id, linked.id, "rec_" + crypto.randomUUID()]) {
+    await assert.rejects(
+      a.run("customers", "records.update", linked.id, {
+        version: 1,
+        data: { referrerId },
+      }),
+      (err) => err instanceof ApiError && err.status === 422,
+    );
+  }
+  const relink = await a.run("customers", "records.update", linked.id, {
+    version: 1,
+    data: { referrerId: row.id },
+  });
+  assert.equal(relink.version, 2);
   await root.run("customers", "records.update", row.id, {
     version: 2,
     data: { assignedTo: "bob" },
   });
+  const after = await a.run("customers", "records.get", linked.id);
+  assert.deepEqual(after.data, { name: "紹介先" });
+  assert.equal(after.relations, undefined);
+  assert.deepEqual(await a.run("customers", "records.list"), [after]);
+  assert.equal(
+    (await root.run("customers", "records.get", linked.id)).relations.referrer
+      .id,
+    row.id,
+  );
   await assert.rejects(
     a.run("customers", "records.get", row.id),
     (err) => err instanceof ApiError && err.status === 404,

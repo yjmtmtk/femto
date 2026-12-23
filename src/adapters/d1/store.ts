@@ -1,5 +1,10 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import type { Row, Store } from "../../core/records.ts";
+import {
+  Failure,
+  type Reference,
+  type Row,
+  type Store,
+} from "../../core/records.ts";
 type Stored = Omit<Row, "data"> & { data: string };
 function decode(row: Stored): Row {
   return { ...row, data: JSON.parse(row.data) };
@@ -11,13 +16,35 @@ function scope(assignee?: string) {
     : { sql: " AND json_extract(data,'$.assignedTo')=?", args: [assignee] };
 }
 
+// Recheck target visibility in the same statement as the mutation.
+function guard(collection: string, reference?: Reference) {
+  if (!reference) return { sql: "", args: [] };
+  const filter = scope(reference.assignee);
+  return {
+    sql: `EXISTS (SELECT 1 FROM records WHERE collection=? AND id=?${filter.sql})`,
+    args: [collection, reference.id, ...filter.args],
+  };
+}
+
 export function d1(db: D1Database): Store {
   return {
-    async insert(r) {
-      await db
+    async getMany(collection, ids, assignee) {
+      if (!ids.length) return [];
+      const filter = scope(assignee);
+      const result = await db
+        .prepare(
+          `SELECT * FROM records WHERE collection=? AND id IN (SELECT value FROM json_each(?))${filter.sql}`,
+        )
+        .bind(collection, JSON.stringify(ids), ...filter.args)
+        .all<Stored>();
+      return result.results.map(decode);
+    },
+    async insert(r, reference) {
+      const target = guard(r.collection, reference);
+      const result = await db
         .prepare(
           `INSERT INTO records(collection,id,data,version,createdAt,updatedAt,createdBy,updatedBy)
- VALUES(?,?,?,?,?,?,?,?)`,
+ SELECT ?,?,?,?,?,?,?,? ${target.sql ? "WHERE " + target.sql : ""}`,
         )
         .bind(
           r.collection,
@@ -28,8 +55,10 @@ export function d1(db: D1Database): Store {
           r.updatedAt,
           r.createdBy,
           r.updatedBy,
+          ...target.args,
         )
         .run();
+      if (!result.meta.changes) throw new Failure("invalid_input");
     },
     async list(collection, limit, assignee) {
       const filter = scope(assignee);
@@ -51,12 +80,13 @@ export function d1(db: D1Database): Store {
         .first<Stored>();
       return row && decode(row);
     },
-    async replaceIfVersionMatches(r, expected, assignee) {
+    async replaceIfVersionMatches(r, expected, assignee, reference) {
+      const target = guard(r.collection, reference);
       const filter = scope(assignee);
       const row = await db
         .prepare(
           `UPDATE records SET data=?,version=version+1,updatedAt=?,updatedBy=?
- WHERE collection=? AND id=? AND version=?${filter.sql} RETURNING *`,
+ WHERE collection=? AND id=? AND version=?${filter.sql} ${target.sql ? "AND " + target.sql : ""} RETURNING *`,
         )
         .bind(
           JSON.stringify(r.data),
@@ -66,6 +96,7 @@ export function d1(db: D1Database): Store {
           r.id,
           expected,
           ...filter.args,
+          ...target.args,
         )
         .first<Stored>();
       return row && decode(row);

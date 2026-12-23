@@ -11,14 +11,17 @@ export interface Row {
   createdBy: string;
   updatedBy: string;
 }
+export type Reference = { id: string; assignee?: string };
 export interface Store {
-  insert(row: Row): Promise<void>;
+  getMany(collection: string, ids: string[], assignee?: string): Promise<Row[]>;
+  insert(row: Row, reference?: Reference): Promise<void>;
   list(collection: string, limit: number, assignee?: string): Promise<Row[]>;
   get(collection: string, id: string, assignee?: string): Promise<Row | null>;
   replaceIfVersionMatches(
     row: Row,
     expected: number,
     assignee?: string,
+    reference?: Reference,
   ): Promise<Row | null>;
 }
 
@@ -34,6 +37,7 @@ export async function create(
   collection: string,
   actor: string,
   data: Data,
+  reference?: Reference,
 ) {
   const now = new Date().toISOString();
   const row = {
@@ -46,7 +50,7 @@ export async function create(
     createdBy: actor,
     updatedBy: actor,
   };
-  await store.insert(row);
+  await store.insert(row, reference);
   return row;
 }
 export async function read(
@@ -68,6 +72,7 @@ export async function patch(
   changes: Data,
   schema: z.ZodType<Data>,
   assignee?: string,
+  reference?: Reference,
 ) {
   const row = await read(store, collection, id, assignee);
   if (row.version !== version) throw new Failure("conflict");
@@ -82,6 +87,7 @@ export async function patch(
     },
     version,
     assignee,
+    reference,
   );
   if (!updated) throw new Failure("conflict");
   return updated;

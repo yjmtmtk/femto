@@ -10,6 +10,11 @@ function text(maxLength: number, schema = z.string()) {
 }
 export const customer = z.strictObject({
   name: text(120, z.string().regex(/\S/u)),
+  referrerId: z
+    .string()
+    .regex(/^rec_[a-f0-9-]{36}$/)
+    .describe("紹介元の顧客ID")
+    .optional(),
   city: text(80).optional(),
   assignedTo: z.string().min(1).max(120).optional(),
 });

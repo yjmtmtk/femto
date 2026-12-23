@@ -1,3 +1,4 @@
+import { expand, reference } from "./relations.ts";
 import { z } from "zod";
 import { permits, type Actor } from "../core/access.ts";
 import {
@@ -25,6 +26,8 @@ type Operation = {
 };
 export function operations(actor: Actor): Operation[] {
   const { assignee, project, registration, change } = policy(actor);
+  const present = (store: Store) => (row: import("../core/records.ts").Row) =>
+    expand(store, [row], project, assignee).then((rows) => rows[0]);
   return [
     {
       name: "records.list",
@@ -35,7 +38,7 @@ export function operations(actor: Actor): Operation[] {
       run: ({ store }) =>
         store
           .list(collection, limit, assignee)
-          .then((rows) => rows.map(project)),
+          .then((rows) => expand(store, rows, project, assignee)),
     },
     {
       name: "records.get",
@@ -44,7 +47,7 @@ export function operations(actor: Actor): Operation[] {
       permission: "read",
       description: "取引先を1件取得する",
       run: ({ store, id }) =>
-        read(store, collection, id, assignee).then(project),
+        read(store, collection, id, assignee).then(present(store)),
     },
     {
       name: "records.create",
@@ -53,11 +56,19 @@ export function operations(actor: Actor): Operation[] {
       permission: "create",
       description: "取引先を登録する",
       body: registration,
-      run: ({ store, actor }, value) =>
-        create(store, collection, actor.id, {
-          ...parse(registration, value).data,
-          ...(assignee ? { assignedTo: assignee } : {}),
-        }).then(project),
+      run: async ({ store, actor }, value) => {
+        const { data } = parse(registration, value);
+        return create(
+          store,
+          collection,
+          actor.id,
+          {
+            ...data,
+            ...(assignee ? { assignedTo: assignee } : {}),
+          },
+          await reference(store, data, assignee),
+        ).then(present(store));
+      },
     },
     {
       name: "records.update",
@@ -66,7 +77,7 @@ export function operations(actor: Actor): Operation[] {
       permission: "update",
       description: "指定した項目だけを更新する",
       body: change,
-      run: ({ store, actor, id }, value) => {
+      run: async ({ store, actor, id }, value) => {
         const { version, data } = parse(change, value);
         return patch(
           store,
@@ -77,7 +88,8 @@ export function operations(actor: Actor): Operation[] {
           data,
           customer,
           assignee,
-        ).then(project);
+          await reference(store, data, assignee, id),
+        ).then(present(store));
       },
     },
   ];
