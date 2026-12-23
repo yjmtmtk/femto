@@ -21,3 +21,16 @@ issue の引数はキー ID、主体 ID、UTC 期限、許可操作のカンマ�
 交換時は別の ID で発行し、更新した設定を適用後、新しいキーで疎通を確認する。次に `node scripts/keys.ts revoke reader1` を実行して再度設定を適用する。ローカルは上記コマンドで再起動、本番は Worker の秘密変数を更新する。管理端末の変更だけでは稼働中のキーは失効しない。設定を過去の版に戻すと失効済みキーが再び有効になるので注意する。
 
 現行モデルは単一組織用。組織を分ける場合は Worker、秘密変数、D1、R2 を組織ごとに分離する。
+
+## 監査と履歴
+
+0003_audit.sql の適用後、D1 トリガーで records の登録・更新と seat_returns の確定を audit_log に記録する。取消では version は返席記録の初版を示す。records の変更時は revisions に変更後の data も保存する。変更保存と履歴作成は同一トランザクションで、競合した更新や取消の再送に重複記録は残らない。適用前の変更、認証失敗、閲覧は記録対象外。
+
+管理者が D1 内で確認する例。
+
+```sql
+SELECT sequence, collection, record_id, version, actor, operation, occurred_at
+FROM audit_log ORDER BY sequence DESC LIMIT 50;
+```
+
+履歴は非公開の項目を含む。通常の API からは取得できない。D1 への直接アクセスを管理者に限定し、保持期限を定めて過去の revisions を削除すること。自動削除と改ざん耐性は未実装。R2 オブジェクトの回収時には履歴の参照も確認する。

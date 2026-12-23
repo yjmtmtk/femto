@@ -75,7 +75,7 @@ test("atomic seat returns, replay and notification retry", async (t) => {
       .first("state"),
     "active",
   );
-  for (const table of ["seat_returns", "outbox"])
+  for (const table of ["seat_returns", "outbox", "audit_log"])
     assert.equal(
       await db.prepare("SELECT count(*) AS n FROM " + table).first("n"),
       2,

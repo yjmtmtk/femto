@@ -8,7 +8,11 @@ export async function migrate(mf: Miniflare) {
       "CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)",
     )
     .run();
-  for (const name of ["0001_records.sql", "0002_reservations.sql"]) {
+  for (const name of [
+    "0001_records.sql",
+    "0002_reservations.sql",
+    "0003_audit.sql",
+  ]) {
     if (
       await db
         .prepare("SELECT name FROM schema_migrations WHERE name=?")
@@ -21,7 +25,7 @@ export async function migrate(mf: Miniflare) {
       "utf8",
     );
     const statements = sql
-      .split(/;\s*$/m)
+      .split(sql.includes("-- statement") ? /^-- statement\s*$/m : /;\s*$/m)
       .map((s) => s.trim())
       .filter(Boolean);
     await db.batch([
