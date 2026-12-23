@@ -5,7 +5,7 @@
 Node.js 24 と npm を使う。まず Femto のルートで npm ci と npm pack -w cli を実行し、生成された tgz を利用側にコピーする。利用側で次を実行する。
 
 ```bash
-npm install ./yjmtmtk-femto-0.2.0-alpha.0.tgz
+npm install ./yjmtmtk-femto-0.3.0-alpha.0.tgz
 ```
 
 下記を app.mts に保存する。環境変数 FEMTO_TOKEN は対象サーバーの閲覧用キーを利用側の秘密情報管理機能から渡す。ローカル以外では FEMTO_URL に HTTPS のオリジンを指定する。

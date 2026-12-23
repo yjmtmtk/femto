@@ -26,5 +26,6 @@
   },
   "workspaces": [
     "cli"
-  ]
+  ],
+  "femtoProject": 1
 }

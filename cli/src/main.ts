@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 
 async function main([command, collection, id, ...extra]: string[]) {
   if (!command || ["help", "--help", "-h"].includes(command)) {
-    console.log(`femto describe
+    console.log(`femto init DIRECTORY
+femto dev
+femto describe
 femto mcp
 femto run ACTION < body.json
 femto list COLLECTION
@@ -15,6 +17,13 @@ femto create COLLECTION < body.json
 femto update COLLECTION ID < body.json
 Set FEMTO_TOKEN and optionally FEMTO_URL (default http://127.0.0.1:8787).`);
     return;
+  }
+  if (command === "init" || command === "dev") {
+    const { init, dev } = await import("./project.ts");
+    if (command === "init" && collection && id === undefined)
+      return init(collection);
+    if (command === "dev" && collection === undefined) return dev();
+    throw new ApiError(422, "invalid_input");
   }
   const api = client(process.env);
   if (command === "mcp" && collection === undefined) {

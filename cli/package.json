@@ -1,6 +1,6 @@
 {
   "name": "@yjmtmtk/femto",
-  "version": "0.2.0-alpha.0",
+  "version": "0.3.0-alpha.0",
   "private": true,
   "type": "module",
   "description": "Femto HTTP client and MCP server",
@@ -19,7 +19,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node ../scripts/starter.ts",
     "prepack": "npm run build"
   },
   "dependencies": {

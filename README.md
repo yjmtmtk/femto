@@ -68,7 +68,7 @@ npm に公開せず npx で動かす場合は次の手順を使います。
 
 ```bash
 npm pack -w cli
-FEMTO_TOKEN="$READER" npx --package=./yjmtmtk-femto-0.2.0-alpha.0.tgz femto describe
+FEMTO_TOKEN="$READER" npx --package=./yjmtmtk-femto-0.3.0-alpha.0.tgz femto describe
 ```
 
 ### 担当顧客だけを検索する

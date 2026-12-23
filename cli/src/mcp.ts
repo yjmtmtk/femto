@@ -28,7 +28,7 @@ function tool(op: Operation) {
 }
 export async function serve(api: Client) {
   const server = new Server(
-    { name: "femto", version: "0.2.0-alpha.0" },
+    { name: "femto", version: "0.3.0-alpha.0" },
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => {

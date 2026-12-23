@@ -36,3 +36,24 @@ const rows = await api.customers.list();
 ```
 
 項目制限により data の一部は含まれない場合があります。api.run で呼ぶ独自 Action の返り値は unknown なので、利用側で型を確認してください。
+
+## ローカルプロジェクト
+
+開発版の tgz をダウンロードしたディレクトリから、Node.js 24 と npm で次を実行します。
+
+```bash
+pkg="$PWD/yjmtmtk-femto-0.3.0-alpha.0.tgz"
+npx --package="$pkg" femto init demo
+cd demo
+npm install
+npm run check
+npx --package="$pkg" femto dev
+```
+
+init は存在しないディレクトリを新規作成します。dev は現在のプロジェクトの scripts/dev.ts を実行するため、自分が管理するプロジェクトで使ってください。サーバーは 127.0.0.1:8787 で待ち受けます。別のターミナルで demo に移動し、次を実行します。
+
+```bash
+FEMTO_TOKEN="$(cat .local/dev.token)" npx --package=../yjmtmtk-femto-0.3.0-alpha.0.tgz femto describe
+```
+
+page customers は標準入力から limit と cursor を受け取り、items と nextCursor を返します。
