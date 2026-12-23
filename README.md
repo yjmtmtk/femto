@@ -9,7 +9,7 @@ Node.js 24、npm、Bash、curl を使います。npm や Cloudflare へのログ
 秘密値が表示されないようシェルのトレースを無効にしてください。
 
 ```bash
-git clone -b work/reservations https://github.com/yjmtmtk/femto.git
+git clone -b work/publishing https://github.com/yjmtmtk/femto.git
 cd femto
 npm ci
 npm run check
@@ -83,3 +83,13 @@ echo '{"field":"name","equals":"駅前商店"}' | FEMTO_TOKEN="$SALES" node cli/
 ### 予約取消
 
 開発用 BOOKING キーにだけ取消を許可しています。予約データを作成する実サービスは含みません。ローカル D1 にテスト用の予約を用意して3つの入口から同じ依頼を再送する例は `npm run build && node --test tests/action.test.ts tests/reservations.test.ts` で動かせます。
+
+### お知らせとテキスト添付
+
+```bash
+echo '{"title":"営業日","body":"明日は営業します","attachment":"午前10時から"}' | FEMTO_TOKEN="$AUTHOR" node cli/dist/main.js run draft-news
+read -rp 'articleId > ' article
+echo "{\"articleId\":\"$article\"}" | FEMTO_TOKEN="$PUBLISHER" node cli/dist/main.js run preview-news
+echo "{\"articleId\":\"$article\",\"version\":1}" | FEMTO_TOKEN="$PUBLISHER" node cli/dist/main.js run publish-news
+echo "{\"articleId\":\"$article\"}" | FEMTO_TOKEN="$AUDIENCE" node cli/dist/main.js run read-news
+```

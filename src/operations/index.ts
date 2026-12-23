@@ -1,8 +1,5 @@
-import {
-  actionName,
-  cancellation,
-  type Cancel,
-} from "../extensions/reservations.ts";
+import { actions } from "./actions.ts";
+import type { Context } from "./action.ts";
 import { expand, reference } from "./relations.ts";
 import { z } from "zod";
 import { permits, type Actor } from "../core/access.ts";
@@ -19,7 +16,6 @@ import { collection, description, customer, policy } from "./customers.ts";
 const base = "/api/collections/" + collection + "/records";
 const single = base + "/{id}";
 const limit = 50;
-type Context = { cancel: Cancel; store: Store; actor: Actor; id: string };
 type Operation = {
   name: string;
   method: string;
@@ -27,6 +23,8 @@ type Operation = {
   permission: "read" | "create" | "update" | "search" | "action";
   description: string;
   body?: z.ZodType;
+  effect?: "read" | "write";
+  output?: object;
   run: (ctx: Context, value: unknown) => Promise<unknown>;
 };
 export function operations(actor: Actor): Operation[] {
@@ -34,17 +32,7 @@ export function operations(actor: Actor): Operation[] {
   const present = (store: Store) => (row: import("../core/records.ts").Row) =>
     expand(store, [row], project, assignee).then((rows) => rows[0]);
   return [
-    {
-      name: actionName,
-      method: "POST",
-      path: "/api/actions/" + actionName,
-      permission: "action",
-      description:
-        "予約を取り消して返席する。再送時は同じ requestId を指定する",
-      body: cancellation,
-      run: ({ cancel, actor }, value) =>
-        cancel(actor.id, parse(cancellation, value)),
-    },
+    ...actions,
     {
       name: "records.list",
       method: "GET",
@@ -150,7 +138,16 @@ export function describe(actor: Actor) {
         }
       : {},
     operations: visible.map(
-      ({ name, method, path, permission, description, body }) => {
+      ({
+        name,
+        method,
+        path,
+        permission,
+        description,
+        body,
+        effect,
+        output,
+      }) => {
         const input = body ? z.toJSONSchema(body) : undefined;
         if (input && permission === "update")
           Object.assign(input.properties!.data as object, { minProperties: 1 });
@@ -161,26 +158,27 @@ export function describe(actor: Actor) {
           method,
           path,
           effect:
-            permission === "read" || permission === "search" ? "read" : "write",
+            effect ??
+            (permission === "read" || permission === "search"
+              ? "read"
+              : "write"),
           arguments:
             path === single ? { id: { type: "string", required: true } } : {},
           input,
           output:
-            permission === "action"
-              ? {
-                  type: "Receipt",
-                  fields: ["reservationId", "sessionId", "quantity", "eventId"],
-                }
-              : (path === base && !body) || permission === "search"
-                ? { type: "Record[]", limit }
-                : { type: "Record" },
+            output ??
+            ((path === base && !body) || permission === "search"
+              ? { type: "Record[]", limit }
+              : { type: "Record" }),
           errors: {
             unauthorized: "認証情報を確認",
             forbidden: "権限を再確認",
             invalid_input: "入力を修正",
-            ...(path === single ? { not_found: "IDを確認" } : {}),
+            ...(path === single || permission === "action"
+              ? { not_found: "IDを確認" }
+              : {}),
             ...(permission === "action"
-              ? { conflict: "予約状態と依頼IDを確認" }
+              ? { conflict: "現在の状態と要求を確認" }
               : {}),
             ...(permission === "update"
               ? { conflict: "再取得し変更内容を確認" }

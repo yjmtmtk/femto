@@ -38,3 +38,7 @@ work/access で 1a13d36 にロール、担当者条件と項目制限、f1d35da 
 ## 第4段階
 
 work/reservations の 9a0eca8 で D1 台帳と通知予定を追加し、続いて取消を REST、CLI、MCP に登録。npm run check、npm test で17件成功。再送、同時要求、定員違反時のロールバック、配送失敗後の再試行をローカルで確認。実際の通知は送信していない。次は CMS プリセットとローカル R2。
+
+## 第5段階
+
+work/publishing で CMS の基本操作とローカル R2 のテキスト添付を追加。npm run check と node --test tests/extensions.test.ts tests/action.test.ts tests/http.test.ts で5件成功。下書きの非公開、本人承認の拒否、同時公開、顧客の既存契約を確認。次はフォーム、審査フローと SDK。

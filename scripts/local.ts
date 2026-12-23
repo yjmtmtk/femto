@@ -25,6 +25,8 @@ export async function start(config: string, directory: string, port = 0) {
     bindings: { FEMTO_ACTORS: config },
     d1Databases: { DB: "femto" },
     d1Persist: directory,
+    r2Buckets: { FILES: "femto-files" },
+    r2Persist: directory + "/r2",
   });
   try {
     await migrate(mf);

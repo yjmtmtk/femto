@@ -1,4 +1,4 @@
-import type { Cancel } from "../../extensions/reservations.ts";
+import type { Services } from "../../operations/action.ts";
 import { configuration as credentials } from "../../operations/configuration.ts";
 import { type Actor } from "../../core/access.ts";
 import { Failure, type Store } from "../../core/records.ts";
@@ -64,7 +64,7 @@ export async function handle(
   req: Request,
   store: Store,
   config: string,
-  cancel: Cancel,
+  services: Services,
 ) {
   try {
     const actor = authenticate(req, config);
@@ -81,7 +81,7 @@ export async function handle(
           : o.path === pathname),
     );
     if (!op) throw new Failure("not_found");
-    const result = await execute(op, { store, actor, id, cancel }, () =>
+    const result = await execute(op, { store, actor, id, ...services }, () =>
       op.body ? body(req) : Promise.resolve(undefined),
     );
     return send(result, op.permission === "create" ? 201 : 200);

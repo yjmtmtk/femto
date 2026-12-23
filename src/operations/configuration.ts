@@ -1,10 +1,13 @@
 import { credentials } from "../core/access.ts";
-import { actionName } from "../extensions/reservations.ts";
+import { actions } from "./actions.ts";
 import { collection, customer } from "./customers.ts";
 export const configuration = credentials.refine((entries) =>
   entries.every(
     (actor) =>
-      (!actor.actions || actor.actions.every((name) => name === actionName)) &&
+      (!actor.actions ||
+        actor.actions.every((name) =>
+          actions.some((action) => action.name === name),
+        )) &&
       actor.grants.every(
         (g) =>
           g.collection === collection &&
