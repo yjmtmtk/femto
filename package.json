@@ -8,7 +8,9 @@
   "scripts": {
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "dev": "node scripts/dev.ts"
+    "dev": "node scripts/dev.ts",
+    "build": "npm run build -w cli",
+    "pretest": "npm run build"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260702.1",
@@ -20,5 +22,8 @@
   },
   "dependencies": {
     "zod": "^4.6.7"
-  }
+  },
+  "workspaces": [
+    "cli"
+  ]
 }

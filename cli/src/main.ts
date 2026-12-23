@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+import { client, ApiError } from "./client.ts";
+import { readFileSync } from "node:fs";
+
+async function main([command, collection, id, ...extra]: string[]) {
+  if (!command || ["help", "--help", "-h"].includes(command)) {
+    console.log(`femto describe
+femto list COLLECTION
+femto get COLLECTION ID
+femto create COLLECTION < body.json
+femto update COLLECTION ID < body.json
+Set FEMTO_TOKEN and optionally FEMTO_URL (default http://127.0.0.1:8787).`);
+    return;
+  }
+  const api = client(process.env);
+  if (command === "describe" && !collection) return api.describe();
+  if (
+    !collection ||
+    extra.length ||
+    !["list", "get", "create", "update"].includes(command)
+  )
+    throw new ApiError(422, "invalid_input");
+  let body;
+  if (command === "create" || command === "update") {
+    try {
+      body = JSON.parse(readFileSync(0, "utf8"));
+    } catch {
+      throw new ApiError(422, "invalid_input");
+    }
+  }
+  return api.run(collection, "records." + command, id, body);
+}
+try {
+  const result = await main(process.argv.slice(2));
+  if (result !== undefined) console.log(JSON.stringify(result));
+} catch (err) {
+  console.error(
+    JSON.stringify(
+      err instanceof ApiError ? err : new ApiError(0, "connection_error"),
+    ),
+  );
+  process.exitCode = 1;
+}
