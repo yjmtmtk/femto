@@ -22,6 +22,15 @@ Node.js 24.22.3、npm 11.19.1。2091bfc を GitHub から新しい一時ディ�
 - source examples/env.sh と npm run dev で起動。README の curl で閲覧者の操作が list と get のみであること、取引先の登録と一覧の内容が一致することを確認。
 - D1 は Miniflare のローカル環境で検証。初回は空のスクリプトで D1 が起動せず、モジュール形式の Worker と互換日を指定して解消した。リモート D1、本番運用、npm 公開は未検証。
 
+## 第2段階
+
+work/customers の 67934e5 から work/cli-mcp を作成。
+
+- 8e3f2e2 で cli/ の npm ワークスペース、HTTP クライアント、CLI と tests/cli.test.ts を追加。npm run check、npm run build、node --test tests/cli.test.ts が成功。
+- 78d9a00 で公式 SDK による MCP stdio と tests/mcp.test.ts を追加。npm run check と npm test が成功。全12件で失敗とスキップは0件。MCP の権限別ツール数は4、2、0。CLI と MCP の両方で書き込み拒否と更新競合を確認。
+- npm pack -w cli で README、package.json、JavaScript 3ファイルを収録。一時ディレクトリから npx --yes --package=./yjmtmtk-femto-0.1.0-alpha.0.tgz femto describe を実行。閲覧者には records.list と records.get だけが返った。
+- ルートと CLI は private。公開レジストリへの配布、外部 AI アプリ接続、init と dev の CLI コマンドは未実施。開発サーバーは npm run dev で起動する。
+
 ## 次の担当者へ
 
-work/customers の先端を確認し、README の手順でテストする。次は CLI の describe と一覧を HTTP だけで動かし、権限別のテストを追加する。配布名の決定とライセンス選定は公開前に所有者と確認する。設計の理由は [architecture.md](architecture.md)、その後の計画は [roadmap.md](roadmap.md) にある。
+work/cli-mcp の先端を確認し README のテストを再現する。次は第3段階。担当者の異なる顧客を用意し、行制約を一覧の LIMIT より前に SQL で適用する。単件、更新、項目の説明とエラーにも同じ制約を適用して各入口で検証する。設計の理由は [architecture.md](architecture.md)、計画は [roadmap.md](roadmap.md) にある。

@@ -1,7 +1,7 @@
 # Femto
 
 人と AI が同じ操作定義と権限でデータを扱える軽量バックエンド。管理画面や LLM 契約は不要です。
-第1段階では取引先を登録・参照・更新できます。閲覧専用の AI は、接続時に自分が使える操作を確認できます。
+REST、CLI、MCP から取引先を登録・参照・更新できます。閲覧専用の AI は、接続時に自分が使える操作を確認できます。
 
 ## ローカルで試す
 
@@ -9,7 +9,7 @@ Node.js 24、npm、Bash、curl を使います。npm や Cloudflare へのログ
 秘密値が表示されないようシェルのトレースを無効にしてください。
 
 ```bash
-git clone -b work/customers https://github.com/yjmtmtk/femto.git
+git clone -b work/cli-mcp https://github.com/yjmtmtk/femto.git
 cd femto
 npm ci
 npm run check
@@ -49,3 +49,24 @@ curl -fsS -H "Authorization: Bearer $DENIED" "$api/describe"
 - [エージェント向け手順](AGENTS.md)
 
 CLI は未公開です。npm の `femto` は別製品です。ライセンスは選定中です。
+
+## CLI と MCP を試す
+
+上の手順で npm test を実行すると CLI もビルドされます。サーバーの起動中に同じシェルで試します。
+
+```bash
+FEMTO_TOKEN="$READER" node cli/dist/main.js describe
+FEMTO_TOKEN="$READER" node cli/dist/main.js list customers
+echo '{"data":{"name":"駅前商店"}}' | FEMTO_TOKEN="$WRITER" node cli/dist/main.js create customers
+```
+
+MCP クライアントの stdio 設定ではコマンドを node、引数を cli/dist/main.js の絶対パスと mcp にします。
+クライアントへ渡す秘密値は閲覧用キーを設定した FEMTO_TOKEN だけで十分です。開発サーバーの起動シェルには全員分のキーがあるため、AI クライアントは別の環境で起動してください。
+
+[CLI の使い方](cli/README.md) に更新とエラー処理の説明があります。ソース変更後は npm run build で再ビルドします。
+npm に公開せず npx で動かす場合は次の手順を使います。
+
+```bash
+npm pack -w cli
+FEMTO_TOKEN="$READER" npx --package=./yjmtmtk-femto-0.1.0-alpha.0.tgz femto describe
+```
