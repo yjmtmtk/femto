@@ -5,6 +5,12 @@ function decode(row: Stored): Row {
   return { ...row, data: JSON.parse(row.data) };
 }
 
+function scope(assignee?: string) {
+  return assignee === undefined
+    ? { sql: "", args: [] }
+    : { sql: " AND json_extract(data,'$.assignedTo')=?", args: [assignee] };
+}
+
 export function d1(db: D1Database): Store {
   return {
     async insert(r) {
@@ -25,27 +31,32 @@ export function d1(db: D1Database): Store {
         )
         .run();
     },
-    async list(collection, limit) {
+    async list(collection, limit, assignee) {
+      const filter = scope(assignee);
       const result = await db
         .prepare(
-          "SELECT * FROM records WHERE collection=? ORDER BY createdAt DESC,id DESC LIMIT ?",
+          `SELECT * FROM records WHERE collection=?${filter.sql} ORDER BY createdAt DESC,id DESC LIMIT ?`,
         )
-        .bind(collection, limit)
+        .bind(collection, ...filter.args, limit)
         .all<Stored>();
       return result.results.map(decode);
     },
-    async get(collection, id) {
+    async get(collection, id, assignee) {
+      const filter = scope(assignee);
       const row = await db
-        .prepare("SELECT * FROM records WHERE collection=? AND id=?")
-        .bind(collection, id)
+        .prepare(
+          `SELECT * FROM records WHERE collection=? AND id=?${filter.sql}`,
+        )
+        .bind(collection, id, ...filter.args)
         .first<Stored>();
       return row && decode(row);
     },
-    async replaceIfVersionMatches(r, expected) {
+    async replaceIfVersionMatches(r, expected, assignee) {
+      const filter = scope(assignee);
       const row = await db
         .prepare(
           `UPDATE records SET data=?,version=version+1,updatedAt=?,updatedBy=?
- WHERE collection=? AND id=? AND version=? RETURNING *`,
+ WHERE collection=? AND id=? AND version=?${filter.sql} RETURNING *`,
         )
         .bind(
           JSON.stringify(r.data),
@@ -54,6 +65,7 @@ export function d1(db: D1Database): Store {
           r.collection,
           r.id,
           expected,
+          ...filter.args,
         )
         .first<Stored>();
       return row && decode(row);

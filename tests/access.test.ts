@@ -5,7 +5,7 @@ import { describe } from "../src/operations/index.ts";
 const grant = { collection: "customers", allow: ["read"] };
 const reader = { id: "ai", key: crypto.randomUUID(), grants: [grant] };
 test("reject duplicate keys and unsupported scopes", () => {
-  for (const extra of [{ fields: ["name"] }, { where: {} }])
+  for (const extra of [{ fields: [] }, { where: {} }])
     assert.equal(
       credentials.safeParse([{ ...reader, grants: [{ ...grant, ...extra }] }])
         .success,
@@ -38,4 +38,15 @@ test("describe filters operations and requires read for record responses", () =>
       .minProperties,
     1,
   );
+});
+test("named roles reject unknown and overlapping grants", () => {
+  const roles = { sales: [grant], other: [grant] };
+  const parse = (names: string[]) =>
+    credentials.safeParse({
+      roles,
+      actors: [{ id: "ai", key: reader.key, roles: names }],
+    });
+  assert.deepEqual(parse(["sales"]).data, [reader]);
+  for (const names of [["missing"], ["constructor"], ["sales", "other"]])
+    assert.equal(parse(names).success, false);
 });

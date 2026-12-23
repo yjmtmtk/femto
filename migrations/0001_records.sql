@@ -10,3 +10,4 @@ CREATE TABLE IF NOT EXISTS records (
   PRIMARY KEY(collection, id)
 );
 CREATE INDEX IF NOT EXISTS records_recent ON records(collection, createdAt DESC, id DESC);
+CREATE INDEX IF NOT EXISTS records_assignee ON records(collection, json_extract(data,'$.assignedTo'), createdAt DESC, id DESC);

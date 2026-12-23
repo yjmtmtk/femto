@@ -13,9 +13,13 @@ export interface Row {
 }
 export interface Store {
   insert(row: Row): Promise<void>;
-  list(collection: string, limit: number): Promise<Row[]>;
-  get(collection: string, id: string): Promise<Row | null>;
-  replaceIfVersionMatches(row: Row, expected: number): Promise<Row | null>;
+  list(collection: string, limit: number, assignee?: string): Promise<Row[]>;
+  get(collection: string, id: string, assignee?: string): Promise<Row | null>;
+  replaceIfVersionMatches(
+    row: Row,
+    expected: number,
+    assignee?: string,
+  ): Promise<Row | null>;
 }
 
 export class Failure extends Error {}
@@ -45,8 +49,13 @@ export async function create(
   await store.insert(row);
   return row;
 }
-export async function read(store: Store, collection: string, id: string) {
-  const row = await store.get(collection, id);
+export async function read(
+  store: Store,
+  collection: string,
+  id: string,
+  assignee?: string,
+) {
+  const row = await store.get(collection, id, assignee);
   if (!row) throw new Failure("not_found");
   return row;
 }
@@ -58,8 +67,9 @@ export async function patch(
   version: number,
   changes: Data,
   schema: z.ZodType<Data>,
+  assignee?: string,
 ) {
-  const row = await read(store, collection, id);
+  const row = await read(store, collection, id, assignee);
   if (row.version !== version) throw new Failure("conflict");
   const data = parse(schema, { ...row.data, ...changes });
   const updated = await store.replaceIfVersionMatches(
@@ -71,6 +81,7 @@ export async function patch(
       version: version + 1,
     },
     version,
+    assignee,
   );
   if (!updated) throw new Failure("conflict");
   return updated;

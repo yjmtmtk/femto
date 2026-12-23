@@ -1,4 +1,5 @@
-import { credentials, type Actor } from "../../core/access.ts";
+import { configuration as credentials } from "../../operations/customers.ts";
+import { type Actor } from "../../core/access.ts";
 import { Failure, type Store } from "../../core/records.ts";
 import { describe, execute, operations } from "../../operations/index.ts";
 
@@ -66,7 +67,7 @@ export async function handle(req: Request, store: Store, config: string) {
     if (req.method === "GET" && pathname === "/api/describe")
       return send(describe(actor));
     const id = pathname.split("/").at(-1)!;
-    const op = operations.find(
+    const op = operations(actor).find(
       (o) =>
         o.method === req.method &&
         (o.path.endsWith("/{id}")
